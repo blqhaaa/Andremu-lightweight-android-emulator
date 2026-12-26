@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>AndremuSetup</AssemblyName>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <ApplicationIcon Condition="Exists('../Native/mark.ico')">../Native/mark.ico</ApplicationIcon>
+    <ApplicationManifest>setup.manifest</ApplicationManifest>
+    <Version>0.5.1</Version>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <EnableSingleFileAnalyzer>false</EnableSingleFileAnalyzer>
+    <NuGetAudit>false</NuGetAudit>
+    <DebugType>none</DebugType>
+    <Payload Condition="'$(Payload)' == ''">$(MSBuildProjectDirectory)\..\release\portable</Payload>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="$(Payload)\*" Exclude="$(Payload)\*.pdb">
+      <LogicalName>payload/%(Filename)%(Extension)</LogicalName>
+      <WithCulture>false</WithCulture>
+    </EmbeddedResource>
+  </ItemGroup>
+  <Target Name="VerifyPayload" BeforeTargets="PrepareForBuild">
+    <Error Condition="!Exists('$(Payload)\Andremu.exe') Or !Exists('$(Payload)\Andremu.dll') Or !Exists('$(Payload)\Andremu.deps.json') Or !Exists('$(Payload)\Andremu.runtimeconfig.json')"
+           Text="Publish the portable ANDREMU payload first. Pass -p:Payload=ABSOLUTE_DIRECTORY." />
+  </Target>
+</Project>

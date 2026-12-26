@@ -1,0 +1,46 @@
+{
+  "name": "avd-manager",
+  "productName": "ANDREMU Companion",
+  "version": "0.1.0",
+  "description": "Optional local companion for ANDREMU",
+  "main": "main.cjs",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win",
+    "prestart": "dotnet publish Native/Andremu.csproj -c Release -o release/portable",
+    "prebuild": "dotnet publish Native/Andremu.csproj -c Release -o release/portable"
+  },
+  "build": {
+    "appId": "org.andremu.companion",
+    "productName": "ANDREMU Companion",
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "src/**/*"
+    ],
+    "win": {
+      "signAndEditExecutable": false,
+      "target": [
+        "portable"
+      ],
+      "artifactName": "Andremu-Companion.exe"
+    },
+    "extraResources": [
+      {
+        "from": "release/portable",
+        "to": "portable",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "directories": {
+      "output": "release/companion"
+    }
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.1.8"
+  }
+}
