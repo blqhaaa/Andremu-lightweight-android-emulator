@@ -91,10 +91,23 @@ internal sealed partial class Store(string root)
         var edits = m.Hardware();
         var lines = File.ReadAllLines(Config(m)).Where(l => !edits.ContainsKey(l.Split('=')[0].Trim()));
         var content = string.Join("\n", lines.Concat(edits.Select(pair => $"{pair.Key}={pair.Value}"))) + "\n";
+        RepairTarget(m);
         // Manifest is authoritative. Reapply on launch if interrupted between the two atomic writes.
         var metadata = JsonSerializer.Serialize(m, Json);
         if (!File.Exists(Manifest(m)) || File.ReadAllText(Manifest(m)) != metadata) Write(Manifest(m), metadata);
         if (File.ReadAllText(Config(m)).Replace("\r\n", "\n") != content) Write(Config(m), content);
+    }
+
+    // avdmanager writes target=android-0 for minor API levels such as 37.2. The emulator then uses
+    // hardware defaults for ancient Android, with no touchscreen and no minimum memory.
+    void RepairTarget(Machine m)
+    {
+        var file = Path.Combine(Home, m.Id + ".ini");
+        if (!File.Exists(file)) return;
+        var lines = File.ReadAllLines(file);
+        var target = "target=android-" + m.Api;
+        if (lines.Contains(target)) return;
+        Write(file, string.Join("\n", lines.Where(l => l.Split('=')[0].Trim() != "target").Append(target)) + "\n");
     }
 
     // A tool may exit without reading its prompt. Its exit code and output are the real result, not the closed pipe.

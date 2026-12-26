@@ -73,7 +73,7 @@ internal sealed partial class Shell
             var free = Host.Ram().Free;
             if (free < 450 || free < Math.Max(device.Ram, 1536) / 2)
                 throw new InvalidOperationException($"Only {free} MiB available. Close other apps or reduce guest memory.");
-            if (free < Math.Max(device.Ram, 1536) + 512 && !Confirm($"Android requested {device.Ram} MiB with only {free} MiB available. This may cause paging. Continue?")) throw new OperationCanceledException();
+            if (free < device.ExpectedRam + 512 && !Confirm($"Android may use up to {device.ExpectedRam} MiB with only {free} MiB available. This may cause paging. Continue?")) throw new OperationCanceledException();
             Store.CheckSpace(store.Home, 1L << 30);
             store.Update(device);
             await session.StartAsync(mode, Token); RecordEvent(mode + "-boot", session.BootTime!.Value);

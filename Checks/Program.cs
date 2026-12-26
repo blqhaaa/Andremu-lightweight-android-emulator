@@ -90,6 +90,8 @@ internal static class Program
         Check(JsonSerializer.Serialize(new { value = 1 }, Store.Json).Contains("value"), "telemetry properties");
         foreach (var profile in Machine.Profiles) m.Tune(profile).Validate();
         Check(Machine.Recommend(2048) == "Nano" && Machine.Recommend(4096) == "Lite", "low memory profiles");
+        Check(m.Tune("Nano").ExpectedRam == 4096 && (m with { Ram = 8192 }).ExpectedRam == 8192
+            && (m.Tune("Nano") with { Image = "system-images;android-35;default;x86_64" }).ExpectedRam == 2560, "emulator memory floor");
         foreach (var bad in new[]{m with{Id="../x"},m with{Cores=0},m with{Ram=8193},m with{Image="x&y"},
             m with{Dns="127.0.0.1 & x"},m with{Name="\n"},m with{Gpu="unknown"}}) Reject<InvalidDataException>(bad.Validate);
         var s = new Store(temp);

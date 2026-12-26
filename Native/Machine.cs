@@ -24,6 +24,9 @@ public sealed record Machine
     public string Dns { get; init; } = "";
     [System.Text.Json.Serialization.JsonIgnore]
     public string Api => Image.Split(';')[1][8..];
+    // Smallest guests the SDK emulator started in local tests. It raises lower requests by itself.
+    [System.Text.Json.Serialization.JsonIgnore]
+    public int ExpectedRam => Math.Max(Ram, int.Parse(Api.Split('.')[0]) switch { >= 37 => 4096, >= 35 => 2560, _ => 2048 });
     public static string NewId() => "am_" + Guid.NewGuid().ToString("N");
     public static string Recommend(long mb) => mb switch { < 3200 => "Nano", < 6500 => "Lite", _ => "Balanced" };
     public Machine Tune(string profile)

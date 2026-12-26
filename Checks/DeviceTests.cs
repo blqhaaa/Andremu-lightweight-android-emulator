@@ -23,7 +23,7 @@ internal static class DeviceTests
             foreach (string file in new[] { "system.img", "kernel-ranchu", "ramdisk.img", "source.properties" }) File.WriteAllText(Path.Combine(dir, file), "fixture");
             File.WriteAllText(Path.Combine(bin, "avdmanager.bat"), "@echo off\r\n" +
                 "if not \"%~1\"==\"create\" exit /b 4\r\nif not \"%~6\"==\"" + Machine.DefaultImage + "\" exit /b 5\r\n" +
-                "mkdir \"%~8\"\r\necho path=%~8>\"%ANDROID_AVD_HOME%\\%~4.ini\"\r\n" +
+                "mkdir \"%~8\"\r\n(echo path=%~8&echo target=android-0)>\"%ANDROID_AVD_HOME%\\%~4.ini\"\r\n" +
                 "echo abi.type=x86_64>\"%~8\\config.ini\"\r\nexit /b 0\r\n");
             var store = new Store(Path.Combine(temp.FullName, "data root"));
             store.Load();
@@ -37,6 +37,17 @@ internal static class DeviceTests
             using var deadline = new CancellationTokenSource(20000);
             store.CreateAsync(sdk, m, deadline.Token).GetAwaiter().GetResult();
             if (store.Machines().Single() != m) throw new Exception("Created device differs from specification.");
+            var link = Path.Combine(store.Home, m.Id + ".ini");
+            void Target(string stage)
+            {
+                var lines = File.ReadAllLines(link);
+                if (lines.Count(l => l.StartsWith("target")) != 1 || !lines.Contains("target=android-37.2") || !lines.Contains("path=" + store.Folder(m)))
+                    throw new Exception("Wrong Android target after " + stage + ".");
+            }
+            Target("creation");
+            File.WriteAllText(link, "avd.ini.encoding=UTF-8\r\npath=" + store.Folder(m) + "\r\ntarget=android-0\r\n");
+            store.Update(m);
+            Target("repair");
             var disk = Path.Combine(store.Folder(m), "userdata-qemu.img");
             byte[] expected = [1, 2, 3, 4, 0, 9, 1, 7, 5];
             File.WriteAllBytes(disk, expected);

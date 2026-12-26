@@ -82,7 +82,7 @@ public sealed partial class Session : IDisposable
                     identityVerified = false;
                     state = "Booting";
                     Write($"Starting {Serial} · {mode} boot · {Graphics} graphics");
-                    if (machine.Ram < 1536) Write("The Android Emulator may increase RAM to its minimum supported size.");
+                    if (machine.Ram < machine.ExpectedRam) Write($"The Android Emulator may raise RAM from {machine.Ram} to about {machine.ExpectedRam} MiB for this Android version.");
                     if (machine.SoftwareCpu) Write("Experimental CPU emulation enabled. Startup may take several minutes.");
                     int graphicsError = 0;
                     runtime = await Task.Run(() => new EmulatorProcess(info, line =>

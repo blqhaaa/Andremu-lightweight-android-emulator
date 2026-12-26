@@ -63,7 +63,7 @@ Only install software you trust. The default image is AOSP without Google Play s
 | Turbo | 4,096 MiB | 4 | 1,080 × 1,920 |
 | Custom | 512–8,192 MiB | 1–8 | 320–3,840 per dimension |
 
-Start with Lite on 4 GiB hosts. The SDK may raise or reject lower RAM values. The configured disk size applies at creation. Use **auto** graphics first, **host** to explicitly request hardware rendering and **software** for compatibility. Eco scheduling lowers emulator CPU priority on request, on battery by default or under memory pressure. It cannot change Android's RAM allocation at runtime.
+Start with Lite on 4 GiB hosts and pick an older Android version. The SDK raises lower RAM values. Android 17 gets about 4 GiB in every profile. The configured disk size applies at creation. Use **auto** graphics first, **host** to explicitly request hardware rendering and **software** for compatibility. Eco scheduling lowers emulator CPU priority on request, on battery by default or under memory pressure. It cannot change Android's RAM allocation at runtime.
 
 ## Data and recovery
 

@@ -2,6 +2,8 @@
 
 ## 0.5.1 Alpha
 
+- Fix Android 17 devices that had no touchscreen or froze with "System UI isn't responding". The SDK tool recorded their Android version as 0. Existing devices are repaired on the next start.
+- Warn about host memory using the size the emulator actually needs. Android 17 uses about 4 GiB in every profile.
 - Set touchscreen and keyboard lid configuration explicitly on managed phones.
 - Probe Android input dispatch after boot. Home offers screen wake, direct ADB control and a safe restart without wiping app data.
 - Safe boot skips preset changes and disables Vulkan in addition to bypassing snapshots and using software rendering.
