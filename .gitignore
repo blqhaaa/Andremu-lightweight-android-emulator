@@ -1,0 +1,17 @@
+node_modules/
+dist/
+*.log
+**/bin/
+**/obj/
+.work/
+release/
+*.user
+
+.freebuff/
+.vs/
+*.avd/
+*.apk
+*.aab
+*.keystore
+*.jks
+.env
