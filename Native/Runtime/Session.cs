@@ -34,6 +34,7 @@ public sealed partial class Session : IDisposable
     public string Graphics { get; private set; } = "";
     public string Serial => lease is { } held ? $"emulator-{held.Port}" : "";
     public TimeSpan? BootTime { get; private set; }
+    public string InputNote { get; set; } = "";
     public string[] RecentLog { get { lock (lines) return lines.ToArray(); } }
 
     public static bool InUse(string avdHome, string id) => InstanceLease.InUse(avdHome, id);

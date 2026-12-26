@@ -107,6 +107,18 @@ public static class GuestTests
         await guest.SendGestureAsync(swipe, new Size(1920, 1080));
         Require(commands.Last().SequenceEqual(["shell", "input", "swipe", "0", "0", "1919", "1079", "180"]),
             "Swipe never out of bounds");
+        var tap = DirectControlForm.FromDrag(view, new Point(200, 100), new Point(201, 101), 90, new Size(4, 4));
+        Require(tap is { Duration: 0 } && tap.X == tap.EndX, "Small movement is a tap");
+        await guest.SendGestureAsync(tap!, new Size(1080, 1920));
+        Require(commands.Last()[2] == "tap", "Direct tap command");
+        Require(DirectControlForm.FromDrag(view, new Point(200, 100), new Point(200, 200), 9000, new Size(4, 4)) is { Duration: 3000 }, "Drag is a bounded swipe");
+        Require(DirectControlForm.FromDrag(view, new Point(200, 100), new Point(10, 100), 90, new Size(4, 4)) == null, "Ignore letterbox release");
+        Require(InputProbe.Describe("DispatchEnabled: true\n DispatchFrozen: false").StartsWith("Android accepts"), "Input enabled");
+        Require(InputProbe.Describe("DispatchEnabled: 1\n DispatchFrozen: 1").Contains("frozen"), "Input frozen");
+        Require(InputProbe.Describe("DispatchEnabled: false").Contains("disabled"), "Input disabled");
+        Require(InputProbe.Describe("").Contains("did not report"), "Unknown input state");
+        Require((await InputProbe.RunAsync(_ => throw new TimeoutException("late"))).Contains("late"), "Probe failure does not fail boot");
+        await Reject<OperationCanceledException>(() => InputProbe.RunAsync(_ => throw new OperationCanceledException()));
         string profile = KeymapStore.Profile(directory, "org.beta", snapshot.Size);
         Require(profile != KeymapStore.Profile(directory, "org.beta", new Size(128, 72)), "Separate orientation");
         KeymapStore.Save(profile, [swipe]);
