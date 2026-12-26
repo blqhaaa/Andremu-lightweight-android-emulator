@@ -1,0 +1,21 @@
+name: Windows
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.424
+      - shell: pwsh
+        run: ./scripts/Release.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: andremu-windows
+          path: |
+            release/*.zip
+            release/*.exe
+            release/SHA256SUMS-*.txt
