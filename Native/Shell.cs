@@ -12,6 +12,7 @@ internal sealed partial class Shell : Form
     readonly Dictionary<string, Session> sessions = [];
     readonly Dictionary<string, Governor> governors = [];
     readonly System.Windows.Forms.Timer tick = new() { Interval = 3000 };
+    readonly System.Windows.Forms.Timer screens = new() { Interval = 1000 };
     readonly Panel sidebar = new(), bar = new(), status = new(), body = new() { AutoScroll = true };
     readonly Label message = new(), state = new();
     readonly Button cancel = new();
@@ -49,7 +50,7 @@ internal sealed partial class Shell : Form
         machines = store.Machines();
         current = machines.Find(m => m.Id == prefs.Selected) ?? machines.FirstOrDefault();
         page = current == null ? "Setup" : "Home";
-        Text = "ANDREMU   /   Android workspace   /   Alpha 0.5.1";
+        Text = "ANDREMU   /   Android workspace   /   Alpha 0.6.0";
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         StartPosition = FormStartPosition.CenterScreen;
         AutoScaleMode = AutoScaleMode.None;
@@ -75,6 +76,7 @@ internal sealed partial class Shell : Form
         status.SizeChanged += (_, _) => LayoutFooter();
         bar.SizeChanged += (_, _) => { state.Left = bar.Width - state.Width - U(24); foreach (Button b in bar.Controls.OfType<Button>()) if (b.Text == "Ctrl + K") b.Visible = b.Right + U(6) < state.Left; };
         tick.Tick += (_, _) => RefreshLive();
+        screens.Tick += (_, _) => WatchScreens();
         DragEnter += (_, e) => e.Effect = Online && !busy && e.Data?.GetDataPresent(DataFormats.FileDrop) == true ? DragDropEffects.Copy : DragDropEffects.None;
         DragDrop += (_, e) => { if (e.Data?.GetData(DataFormats.FileDrop) is string[] files) Run(() => Drop(files)); };
         DpiChanged += (_, _) => BeginInvoke(Rebuild);
@@ -214,13 +216,21 @@ internal sealed partial class Shell : Form
         bar.Controls.Add(state);
         UpdateState();
     }
+    void WatchScreens()
+    {
+        foreach (var session in sessions.Values) session.Watch(prefs.ScreenRest);
+        // Look more often while a screen is off, so it is back as soon as the window opens.
+        var pace = sessions.Values.Any(s => s.Resting) ? 300 : 1000;
+        if (screens.Interval != pace) screens.Interval = pace;
+        if (!busy && !sessions.Values.Any(s => s.Active)) screens.Stop();
+    }
     void UpdateState() => state.Text = current == null ? "Setup required" : "●   " + State;
 
     protected override void Dispose(bool disposing)
     {
         if (disposing && !IsDisposed)
         {
-            companion?.Dispose(); companion = null; tick.Dispose();
+            companion?.Dispose(); companion = null; tick.Dispose(); screens.Dispose();
             foreach (var player in players.Values) player.Dispose();
             foreach (var vm in sessions.Values) vm.Dispose();
             foreach (var f in fonts.Values) f.Dispose();

@@ -73,7 +73,8 @@ internal static class EmulatorPolicy
         if (vm.SoftwareCpu) info.Environment["ANDROID_I_WANT_MY_TCG"] = "yes";
         var args = info.ArgumentList;
         if (mode == "safe") { args.Add("-no-snapshot"); args.Add("-feature"); args.Add("-Vulkan"); }
-        if (mode == "cold") args.Add("-no-snapshot-load");
+        else if (!vm.FastStart) args.Add("-no-snapshot");
+        else if (mode == "cold") args.Add("-no-snapshot-load");
         if (mode == "safe" || !vm.Audio) args.Add("-no-audio");
         // Lower requests live only in config.ini. Modern emulators may enforce a higher floor.
         if (vm.Ram is >= 1536 and <= 8192)

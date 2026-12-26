@@ -7,23 +7,7 @@ namespace Andremu;
 
 internal static class Host
 {
-    [StructLayout(LayoutKind.Sequential)]
-    struct Memory { public uint Size, Load; public long Total, Free, Page, AvailablePage, Virtual, AvailableVirtual, Extended; }
-    [StructLayout(LayoutKind.Sequential)]
-    struct Io { public long Reads, Writes, Other, ReadBytes, WriteBytes, OtherBytes; }
-    [StructLayout(LayoutKind.Sequential)]
-    struct Counters
-    {
-        public uint Size, Faults;
-        public long Peak, Resident, PeakPaged, Paged, PeakNonPaged, NonPaged, Pagefile, PeakFile, Private, PrivateResident, SharedCommit;
-    }
-    [DllImport("kernel32")] static extern bool K32GetProcessMemoryInfo(IntPtr process, out Counters counters, uint size);
-    [DllImport("kernel32")] static extern bool GlobalMemoryStatusEx(ref Memory info);
-    [DllImport("kernel32")] static extern bool GetProcessIoCounters(IntPtr process, out Io stats);
-    [DllImport("kernel32")] static extern bool GetSystemTimes(out long idle, out long kernel, out long user);
     [DllImport("kernel32")] static extern bool IsProcessorFeaturePresent(int feature);
-    [DllImport("kernel32", CharSet = CharSet.Unicode, SetLastError = true)]
-    static extern uint GetCompressedFileSizeW(string name, out uint high);
     [DllImport("WinHvPlatform.dll")] static extern int WHvGetCapability(int code, out int value, uint size, out uint written);
     public static bool? Hypervisor
     {
@@ -55,32 +39,16 @@ internal static class Host
     }
     public static (long Total, long Free) Ram()
     {
-        Memory m = new() { Size = (uint)Marshal.SizeOf<Memory>() };
-        if (!GlobalMemoryStatusEx(ref m)) throw new System.ComponentModel.Win32Exception();
-        return (m.Total >> 20, m.Free >> 20);
+        var (total, free) = Core.Ram();
+        return (total >> 20, free >> 20);
     }
-    public static (long Logical, long? Physical) Usage(string dir)
-    {
-        long logical = 0;
-        long? allocated = 0;
-        foreach (var file in Directory.EnumerateFiles(dir, "*", new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint, IgnoreInaccessible = false }))
-        {
-            logical += new FileInfo(file).Length;
-            var low = GetCompressedFileSizeW(file, out var high);
-            if (low == uint.MaxValue && Marshal.GetLastWin32Error() != 0) allocated = null;
-            else allocated += ((long)high << 32) + low;
-        }
-        return (logical, allocated);
-    }
+    public static (long Logical, long? Physical) Usage(string dir) => Core.Usage(dir);
     public static Reading Read(Process p)
     {
-        p.Refresh();
-        var io = GetProcessIoCounters(p.Handle, out var bytes);
-        bool host = GetSystemTimes(out var idle, out var kernel, out var user);
-        var extended = K32GetProcessMemoryInfo(p.Handle, out var c, (uint)Marshal.SizeOf<Counters>()) && c.PrivateResident > 0;
-        return new(DateTime.UtcNow, Stopwatch.GetTimestamp(), p.Id, p.WorkingSet64, p.PrivateMemorySize64, extended ? c.PrivateResident : null,
-            p.TotalProcessorTime.TotalMilliseconds, io ? bytes.ReadBytes : null, io ? bytes.WriteBytes : null,
-            host ? idle : null, host ? kernel + user : null, Ram().Free);
+        static long? Known(long value) => value < 0 ? null : value;
+        var s = Core.Read(p.Handle);
+        return new(DateTime.UtcNow, Stopwatch.GetTimestamp(), p.Id, s.WorkingSet, s.PrivateBytes, Known(s.PrivateWorkingSet),
+            s.Cpu / (double)TimeSpan.TicksPerMillisecond, Known(s.ReadBytes), Known(s.WriteBytes), Known(s.Idle), Known(s.Total), s.Free >> 20);
     }
 }
 

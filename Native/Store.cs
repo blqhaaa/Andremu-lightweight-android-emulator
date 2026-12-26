@@ -22,7 +22,7 @@ internal sealed partial class Store(string root)
         try
         {
             var p = JsonSerializer.Deserialize<Preferences>(File.ReadAllText(SettingsFile))!;
-            if (p.Scale is not (90 or 100 or 110 or 125) || p.Theme is not ("System" or "Light" or "Dark")
+            if (p.Scale is not (90 or 100 or 110 or 125) || p.Theme is not ("System" or "Light" or "Dark") || p.ScreenRest is < 0 or > 2
                 || p.Pins == null || p.Pins.Values.Any(v => v == null || v.Length > 8 || v.Any(a => !Guest.IsPackage(a)))
                 || p.Recent == null || p.Recent.Values.Any(v => v == null || v.Any(a => a == null))
                 || !Sdk.ValidRoot(p.SdkRoot)) throw new InvalidDataException();
@@ -88,8 +88,14 @@ internal sealed partial class Store(string root)
     {
         using var guard = Exclusive(m);
         if (!File.Exists(Config(m))) throw new IOException("Device configuration missing. Restore your backup or create a new device.");
+        // A device that starts normally must never fall back to an outdated save.
+        if (!m.FastStart) Core.ClearSave(Folder(m));
         var edits = m.Hardware();
-        var lines = File.ReadAllLines(Config(m)).Where(l => !edits.ContainsKey(l.Split('=')[0].Trim()));
+        var before = File.ReadAllLines(Config(m));
+        // Undo only what turning sensors off wrote, which is every key at once. Other choices stay.
+        if (m.Sensors && Machine.SensorKeys.All(key => before.Any(l => l.Replace(" ", "") == key + "=no")))
+            foreach (var key in Machine.SensorKeys) edits[key] = "yes";
+        var lines = before.Where(l => !edits.ContainsKey(l.Split('=')[0].Trim()));
         var content = string.Join("\n", lines.Concat(edits.Select(pair => $"{pair.Key}={pair.Value}"))) + "\n";
         RepairTarget(m);
         // Manifest is authoritative. Reapply on launch if interrupted between the two atomic writes.
@@ -161,6 +167,13 @@ internal sealed partial class Store(string root)
             throw new IOException("AVD creation failed. Check Java, SDK packages and disk space.\n" + await errors + await output);
         if (restore != null) await restore(Folder(m));
         Update(m);
+    }
+
+    /// <summary>Frees the Quick Boot save of a stopped device. Its apps, files and named snapshots stay.</summary>
+    public long ClearSave(Machine m)
+    {
+        using var guard = Exclusive(m);
+        return Core.ClearSave(Folder(m));
     }
 
     public void Delete(Machine m)

@@ -15,6 +15,10 @@ ANDREMU uses the Android SDK Emulator's QEMU engine, guest drivers, native playe
 | Cold boot | Ignore Quick Boot on startup. Keep the data partition and allow the SDK to save state on exit. |
 | Safe boot | Disable Quick Boot loading and saving, use software graphics and mute audio. This is a host compatibility mode. Android third-party apps remain installed and enabled. |
 
+**Clear save** on Instances removes only the Quick Boot state of a stopped device. Android then starts normally with its apps, files and named snapshots. ANDREMU flushes Android's files to the virtual disk before it closes a device. Turn off **Fast start** when editing a device to stop saving this state.
+
+An emulator window left minimized for one minute has its Android screen turned off. ANDREMU turns it on when the window opens, before guest commands and before closing. This helps when an app keeps drawing. An idle home screen gains little.
+
 The default CPU policy requires acceleration. If the acceleration probe fails, check VT-x or AMD-V/SVM in firmware, Windows Hypervisor Platform and any pending reboot. ANDREMU never changes those settings. Explicit software CPU mode sets the documented opt-in only in the child process. Android classifies that path as unsupported and slow. The SDK can reject it. Software graphics is a separate choice. A nonzero startup exit with an apparent renderer failure prompts one automatic retry using Safe boot.
 
 Treat memory values as guest requests. Android documents 1536–8192 MB for the command-line RAM override. Smaller requests are written only in the AVD configuration. The emulator may raise or reject them. In local tests API 37 guests started with 4096 MB and API 35 guests with 2560 MB. This floor depends on the target line in the AVD's .ini file, which ANDREMU corrects because avdmanager writes android-0 for minor API levels. Check the actual guest with adb shell and /proc/meminfo. The guest's MemTotal excludes reserved regions and differs from the host working set.

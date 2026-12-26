@@ -6,12 +6,16 @@ try {
     function Assert-NativeExit([string]$step) {
         if ($LASTEXITCODE -ne 0) { throw "$step failed with exit code $LASTEXITCODE" }
     }
-    $version=([xml](Get-Content -Raw Native/Andremu.csproj)).Project.PropertyGroup.Version
+    $version=([xml](Get-Content -Raw Native/Andremu.csproj)).SelectSingleNode('/Project/PropertyGroup/Version').InnerText
     $stem="Andremu-$version-win-x64"
     $dest=New-Item -ItemType Directory -Force -Path release
     $stage=New-Item -ItemType Directory -Path (Join-Path $dest.FullName ([guid]::NewGuid().ToString('N')))
     $payload=Join-Path $stage.FullName 'portable'
     $setup=Join-Path $stage.FullName 'setup'
+    $env:CARGO_TARGET_DIR=Join-Path $root 'Native/obj/core'
+    $env:RUSTFLAGS='-C target-feature=+crt-static'
+    cargo test --release --locked --manifest-path rust/Cargo.toml
+    Assert-NativeExit 'Rust tests'
     dotnet build Native -c Debug
     Assert-NativeExit 'Debug'
     dotnet build Checks -c Release
@@ -37,10 +41,10 @@ try {
     Copy-Item -Path "$payload\*" -Destination $portable.FullName -Force
     $source=Join-Path $dest.FullName "$stem-source.zip"
     $src=New-Item -ItemType Directory -Path "$stage\source"
-    foreach ($directory in 'Native','Checks','Installer','docs','guest','scripts','.github','src') {
+    foreach ($directory in 'Native','Checks','Installer','docs','guest','scripts','.github','src','rust') {
         foreach ($file in Get-ChildItem -LiteralPath $directory -File -Recurse -Force) {
             $relative=$file.FullName.Substring($root.Length+1)
-            if ($relative -match '\\(bin|obj)\\') { continue }
+            if ($relative -match '\\(bin|obj|target)\\') { continue }
             $to=Join-Path $src.FullName $relative
             New-Item -ItemType Directory -Force -Path (Split-Path -Parent $to) | Out-Null
             Copy-Item -LiteralPath $file.FullName -Destination $to

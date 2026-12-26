@@ -20,13 +20,14 @@ internal static class Program
     static void Main(string[] args)
     {
         if (RuntimeTests.IsFixture()) return;
+        if (args.Length > 0 && args[0] == "--core") { CoreTests.Live(args[1..]).GetAwaiter().GetResult(); return; }
         if (args.Length > 0 && args[0] == "--live") { Live.Run(args[1..]).GetAwaiter().GetResult(); return; }
         string temp = Directory.CreateTempSubdirectory("Andremu-").FullName;
         try
         {
             Core(temp);
             Console.WriteLine("PASS  configuration, storage, archive, governor and telemetry");
-            DeviceTests.Run(); SetupTests.Run(); Console.WriteLine("PASS  SDK setup");
+            CoreTests.Run(temp); DeviceTests.Run(); SetupTests.Run(); Console.WriteLine("PASS  SDK setup");
             GuestTests.Run(); Console.WriteLine("PASS  guest commands, input and APK inspection");
             RuntimeTests.Run(); Console.WriteLine("PASS  runtime lifecycle and command fixtures");
             DrawerTests.Run(); PlayerTests.Run(); StudioChecks(temp);

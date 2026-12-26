@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.6.0 Alpha
+
+- Move resource readings, disk measurement, save clearing, frame rate and screen rest decisions to a small Rust library with no third-party crates.
+- Turn the Android screen off one minute after its window is minimized and on again when it is opened. Settings can disable this or extend it to background windows.
+- Add Clear save on Instances. It frees the fast start save, up to about 4 GB per device, and keeps apps, files and named snapshots.
+- Add a per-device choice to skip the fast start save.
+- Create new devices without GPS and motion sensors. Rotation still works and existing devices do not change.
+- Give Nano two processor cores. Existing devices keep their setting until edited.
+- Suggest Android 13 on PCs with less than 12 GB of memory and show the memory Android really uses.
+- Fix the FPS overlay, which could not find the front app on current Android versions, and read it with one command instead of two.
+
 ## 0.5.1 Alpha
 
 - Fix Android 17 devices that had no touchscreen or froze with "System UI isn't responding". The SDK tool recorded their Android version as 0. Existing devices are repaired on the next start.

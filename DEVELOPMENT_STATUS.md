@@ -1,4 +1,4 @@
-# ANDREMU 0.5.1 Alpha
+# ANDREMU 0.6.0 Alpha
 
 Windows checks cover settings, SDK fixtures, session lifecycle, the companion pipe, offline navigation, quick search, recording commands, invalid output handling and contact sheet geometry. The screenshot in the README is the offline Studio page. Live Android recording, app pin launches, FPS readings and fullscreen require a provisioned SDK and hardware testing. GitHub-hosted CI has not been run here.
 
@@ -58,3 +58,7 @@ No Android memory, FPS, resume, launch, latency or idle results are claimed.
 3. Validate encrypted disk restore, interruption recovery and safe rollback. Test lifecycle and sleep on more than one graphics driver.
 4. Evaluate the pinned AOSP guest on Linux, audit the resulting system and third-party notices, then qualify signed distribution.
 
+
+## 0.6.0 live checks
+
+Verified on one Ryzen 5 7600X PC with disposable Android 13 and Android 17 devices: boot with two Nano cores and sensors off, live frame rate, screen rest and wake, closing while resting, clearing the fast start save with settings and files kept. An animated page in a minimized window used 55 % (Android 13) and 123 % (Android 17) of one core, and 5 to 6 % while resting. An idle home screen showed no clear gain. Reading one process sample fell from 2 to 3 ms to 0.02 ms. 2 and 4 GiB hosts remain unverified.

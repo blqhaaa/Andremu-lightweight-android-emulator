@@ -6,12 +6,30 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
-    <Version>0.5.1</Version>
+    <Version>0.6.0</Version>
     <Product>ANDREMU</Product>
     <PlatformTarget>x64</PlatformTarget>
     <NuGetAudit>false</NuGetAudit>
     <EnableUnsafeBinaryFormatterSerialization>false</EnableUnsafeBinaryFormatterSerialization>
     <ApplicationIcon Condition="Exists('mark.ico')">mark.ico</ApplicationIcon>
   </PropertyGroup>
+  <PropertyGroup>
+    <CoreSource>$(MSBuildProjectDirectory)\..\rust</CoreSource>
+    <CoreOutput>$(MSBuildProjectDirectory)\obj\core</CoreOutput>
+  </PropertyGroup>
+  <ItemGroup>
+    <CoreInput Include="$(CoreSource)\src\**\*.rs;$(CoreSource)\Cargo.toml;$(CoreSource)\Cargo.lock" />
+    <Content Include="obj\core\release\andremu_core.dll" Link="andremu_core.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+  <!-- The measuring, disk and power code is written in Rust. Install Rust from https://rustup.rs. -->
+  <Target Name="BuildCore" BeforeTargets="AssignTargetPaths;BeforeBuild" Inputs="@(CoreInput)" Outputs="$(CoreOutput)\release\andremu_core.dll">
+    <Exec Command="cargo --version" StandardOutputImportance="low" StandardErrorImportance="low" IgnoreExitCode="true" IgnoreStandardErrorWarningFormat="true">
+      <Output TaskParameter="ExitCode" PropertyName="CargoMissing" />
+    </Exec>
+    <Error Condition="'$(CargoMissing)' != '0'" Text="Install Rust from https://rustup.rs, then build again." />
+    <Exec Command="cargo build --release --locked" WorkingDirectory="$(CoreSource)" StandardOutputImportance="low"
+          EnvironmentVariables="CARGO_TARGET_DIR=$(CoreOutput);RUSTFLAGS=-C target-feature=+crt-static" />
+    <Touch Files="$(CoreOutput)\release\andremu_core.dll" />
+  </Target>
   <ItemGroup><InternalsVisibleTo Include="Checks" /></ItemGroup>
 </Project>

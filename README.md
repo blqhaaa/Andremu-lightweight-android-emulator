@@ -1,6 +1,6 @@
 # ANDREMU
 
-**Windows x64 · 0.5.1 Alpha · MIT**
+**Windows x64 · 0.6.0 Alpha · MIT**
 
 Run Android virtual devices, launch apps and capture reproducible bug reports from one Windows desktop manager. ANDREMU uses the Android SDK Emulator and ADB. The native app uses WinForms and requires no browser engine.
 
@@ -44,9 +44,10 @@ The target is a 4 GiB dual-core PC. This is a design goal, not a verified minimu
 | Launch, inspect, clear or uninstall | Apps, then Refresh list. Permissions opens Android's own settings. |
 | Create desktop or Start menu shortcuts | Apps. The shortcut starts or resumes its existing device and minimizes the manager on success. |
 | Mouse and keyboard | Use the live emulator. Player adds navigation, volume, rotation, screenshot, file transfer and key mapping. |
+| Free the fast start save | Instances, then Clear save on a stopped device. Apps, files and named snapshots stay. |
 | Restore a checkpoint | Snapshots, then Refresh list on a running device. Restoring discards newer state. |
 | Sample CPU, resident memory and process I/O | Performance. Android framework frame timings are under Apps. |
-| Change theme, scale, spacing or Eco scheduling | Settings |
+| Change theme, scale, spacing, Eco scheduling or screen rest | Settings |
 | Inspect logs and export a minimal host report | Diagnostics |
 
 App-specific keymaps use a single captured frame for placement. Refresh after rotation. Input is sent through ADB while the mapping pad is focused. Direct mouse and keyboard interaction stays in the emulator. No continuous screen capture runs.
@@ -57,13 +58,15 @@ Only install software you trust. The default image is AOSP without Google Play s
 
 | Profile | Guest request | vCPUs | Display |
 | --- | ---: | ---: | --- |
-| Nano | 768 MiB | 1 | 540 × 960 |
+| Nano | 768 MiB | 2 | 540 × 960 |
 | Lite | 1,536 MiB | 2 | 720 × 1,280 |
 | Balanced | 2,048 MiB | 2 | 900 × 1,600 |
 | Turbo | 4,096 MiB | 4 | 1,080 × 1,920 |
 | Custom | 512–8,192 MiB | 1–8 | 320–3,840 per dimension |
 
-Start with Lite on 4 GiB hosts and pick an older Android version. The SDK raises lower RAM values. Android 17 gets about 4 GiB in every profile. The configured disk size applies at creation. Use **auto** graphics first, **host** to explicitly request hardware rendering and **software** for compatibility. Eco scheduling lowers emulator CPU priority on request, on battery by default or under memory pressure. It cannot change Android's RAM allocation at runtime.
+Start with Lite on 4 GiB hosts and pick an older Android version. The SDK raises lower RAM values. Android 17 gets about 4 GiB in every profile, Android 13 needs less. Setup suggests Android 13 on PCs with under 12 GB. The configured disk size applies at creation. Use **auto** graphics first, **host** to explicitly request hardware rendering and **software** for compatibility. Eco scheduling lowers emulator CPU priority on request, on battery by default or under memory pressure. It cannot change Android's RAM allocation at runtime.
+
+ANDREMU turns the Android screen off one minute after you minimize the emulator and on again when you open it. Games and automation that need the screen pause meanwhile. Change this under **Settings → Turn off unused Android screens**. New devices start without GPS and motion sensors except the one used for rotation. Change this under **Instances → Edit**.
 
 ## Data and recovery
 
@@ -77,7 +80,7 @@ Data lives in `%LOCALAPPDATA%\Andremu` even with the portable build. The SDK is 
 
 ## Build and test
 
-Use the .NET 8.0.424 SDK on Windows x64 and PowerShell 7. The native projects have no third-party NuGet packages. Run from the source root.
+Use the .NET 8.0.424 SDK on Windows x64, PowerShell 7 and [Rust](https://rustup.rs) with the Visual Studio C++ build tools. The build compiles `rust/` into `andremu_core.dll`, which reads usage, measures and clears disk saves, calculates frame rate and decides when a screen rests. The native projects have no third-party NuGet packages and the Rust code has no third-party crates. Run from the source root.
 
 ```powershell
 dotnet run --project Native
@@ -92,6 +95,8 @@ For a real guest test supply an installed SDK, trusted APK and exact package ide
 ```powershell
 dotnet run --project Checks -c Release -- --live "C:\Android\Sdk" "C:\Tests\Example.apk" org.example.app "system-images;android-37.2;default;x86_64" 2
 ```
+
+To test screen rest, frame rate and save clearing on a throwaway device, use `--core "<SDK>" "<image>" off`.
 
 Launch a known installed app from the command line with `Andremu.exe --launch <instance-ID> <package>`. The ID is the file stem of the device manifest under the data folder's avd directory. Use the shortcut buttons to avoid manual ID entry.
 

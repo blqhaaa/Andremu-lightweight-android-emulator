@@ -1,5 +1,4 @@
 using System.Runtime.InteropServices;
-using System.Text.RegularExpressions;
 
 namespace Andremu;
 
@@ -142,10 +141,9 @@ public sealed class PlayerWindow : IDisposable
         {
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
             timeout.CancelAfter(4500);
-            var focus = await session.AdbAsync(timeout.Token, "shell", "dumpsys", "window", "windows");
-            var app = FocusedPackage(focus);
+            var dump = await session.AdbAsync(timeout.Token, "shell", SampleScript);
+            var app = FocusedPackage(dump);
             if (app == null || !Overlay || disposed) return;
-            var dump = await session.AdbAsync(timeout.Token, "shell", "dumpsys", "gfxinfo", app, "framestats");
             var (fps, last) = FrameRate(dump, app == package ? lastFrame : 0);
             package = app;
             lastFrame = last;
@@ -162,39 +160,13 @@ public sealed class PlayerWindow : IDisposable
         }
     }
 
-    internal static string? FocusedPackage(string text)
-    {
-        var match = Regex.Match(text, @"mCurrentFocus=Window\{[^\r\n}]*\s([A-Za-z][A-Za-z0-9_.]{0,254})/");
-        return match.Success ? match.Groups[1].Value : null;
-    }
+    // One ADB call instead of two. The guest shell refuses anything that is not a plain package name.
+    internal const string SampleScript = "f=$(dumpsys window displays | grep -m1 'mCurrentFocus=Window'); echo \"$f\"; " +
+        "p=${f##* }; p=${p%%/*}; case \"$p\" in ''|*[!A-Za-z0-9_.]*) exit 0;; esac; dumpsys gfxinfo \"$p\" framestats";
 
-    // Only the latest HWUI window batch. Do not mix independent surface clocks.
-    internal static (double? Fps, long Last) FrameRate(string text, long previous)
-    {
-        var latest = new List<long>();
-        foreach (var block in text.Split("---PROFILEDATA---").Skip(1))
-        {
-            var rows = block.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-            if (rows.Length == 0 || !rows[0].StartsWith("Flags,", StringComparison.Ordinal)) continue;
-            int column = Array.IndexOf(rows[0].Split(','), "FrameCompleted");
-            if (column < 0) continue;
-            var frames = new List<long>();
-            foreach (var row in rows.Skip(1))
-            {
-                var fields = row.Split(',');
-                if (fields.Length > column && fields[0] == "0" &&
-                    long.TryParse(fields[column], out long ns) &&
-                    ns is > 0 and < long.MaxValue && (frames.Count == 0 || ns > frames[^1])) frames.Add(ns);
-            }
-            if (frames.Count > 0 && (latest.Count == 0 || frames[^1] > latest[^1])) latest = frames;
-        }
-        if (latest.Count == 0) return (null, 0);
-        long end = latest[^1];
-        if (previous == 0 || end <= previous) return (null, end);
-        int start = latest.FindIndex(ns => ns >= end - 1_000_000_000L && ns >= previous);
-        if (latest.Count - start < 3 || end - latest[start] < 100_000_000L) return (null, end);
-        return ((latest.Count - 1 - start) * 1e9 / (end - latest[start]), end);
-    }
+    internal static string? FocusedPackage(string text) => Core.Focus(text);
+
+    internal static (double? Fps, long Last) FrameRate(string text, long previous) => Core.Frames(text, previous);
 
     public void Dispose()
     {

@@ -2,7 +2,7 @@ namespace Andremu;
 
 internal sealed partial class Shell
 {
-    string image = Machine.DefaultImage;
+    string image = Machine.SuggestImage(Host.Ram().Total);
     void Banner(string section, string heading)
     {
         var hero = new Panel { Height = U(98), BackColor = Color.FromArgb(17,17,19) };
@@ -74,6 +74,9 @@ internal sealed partial class Shell
         var verify = Btn("Verify files", () => Run(async () => Readout("File verification",
             await Sdk.VerifyAsync(prefs.SdkRoot, image, progress, Token)), true));
         Row(options, issue == null ? verify : install);
+        var needs = new Machine { Image = image }.Tune(recommended).ExpectedRam;
+        Hint($"This version uses about {needs:N0} MiB of memory while running." +
+            (ram.Total < 12000 && needs >= 4096 ? " Android 13 suits this PC better." : ""));
         Hint(issue ?? "SDK tools and system image detected. Verify files to check for changes.");
         Section("03    Create a device");
         var create = Btn("Configure device", NewDevice, true, issue == null);
@@ -89,7 +92,7 @@ internal sealed partial class Shell
             image = Sdk.Images(prefs.SdkRoot).FirstOrDefault() ?? image;
             if (Sdk.Problem(prefs.SdkRoot, image) is string issue) { Navigate("Setup"); Say(issue); return; }
         }
-        Editor(new Machine { Image = image, Name = "Android " + (machines.Count + 1) }.Tune(Machine.Recommend(Host.Ram().Total)), true);
+        Editor(new Machine { Image = image, Sensors = false, Name = "Android " + (machines.Count + 1) }.Tune(Machine.Recommend(Host.Ram().Total)), true);
     }
     void Editor(Machine m, bool create)
     {
@@ -129,7 +132,7 @@ internal sealed partial class Shell
         var disk = Number(2, 64, m.DiskGb, 1, "Data partition GiB");
         disk.Enabled = create;
         Row(Txt("RAM (MiB)"), ram, Txt("vCPUs"), cores, Txt("Data (GiB)"), disk);
-        Hint("Below 1,536 MiB is experimental. The emulator may allocate more memory.");
+        Hint($"Below 1,536 MiB is experimental. This Android version uses at least {(m with { Ram = 512 }).ExpectedRam:N0} MiB, even when you choose less.");
         Section("Display and sound");
         var w = Number(320, 3840, m.Width, 20, "Width");
         var h = Number(320, 3840, m.Height, 20, "Height");
@@ -140,6 +143,10 @@ internal sealed partial class Shell
         var audio = Check("Audio output", m.Audio);
         var cpu = Check("Software CPU (slow)", m.SoftwareCpu);
         Row(Txt("Graphics"), gpu, audio, cpu);
+        var sensors = Check("GPS and motion sensors", m.Sensors);
+        var fast = Check("Fast start save (up to 4 GB)", m.FastStart);
+        Row(sensors, fast);
+        Hint("Turn sensors on for maps and games you tilt. Screen rotation always works. Without the fast start save, Android uses less disk but takes longer to start.");
         var dns = Input(m.Dns, U(200), "Automatic");
         Row(Txt("NAT network   /   DNS server"), dns);
         bool auto = false;
@@ -167,6 +174,8 @@ internal sealed partial class Shell
                 Gpu = gpu.Text,
                 Audio = audio.Checked,
                 SoftwareCpu = cpu.Checked,
+                Sensors = sensors.Checked,
+                FastStart = fast.Checked,
                 Dns = dns.Text.Trim(),
                 DiskGb = (int)disk.Value
             };
@@ -199,14 +208,19 @@ internal sealed partial class Shell
         {
             var vm = sessions.GetValueOrDefault(device.Id);
             Section(device.Name);
-            Hint($"{vm?.State ?? "Stopped"}   ·   API {device.Api}   ·   {device.Profile}   ·   {device.Ram} MiB   ·   {device.Cores} vCPU   ·   {device.Width} × {device.Height}");
+            Hint($"{vm?.State ?? "Stopped"}   ·   API {device.Api}   ·   {device.Profile}   ·   about {device.ExpectedRam:N0} MiB   ·   {device.Cores} vCPU   ·   {device.Width} × {device.Height}");
             bool off = vm?.Active != true;
             Row(Btn("Open", () => SelectDevice(device, "Home"), true), Btn("Edit", () => Editor(device, false), false, off),
                 Work("Disk use", async () =>
                 {
                     var size = await Task.Run(() => Host.Usage(store.Folder(device)));
                     Readout(device.Name, $"Configured data partition   {device.DiskGb} GiB\nLogical file size   {size.Logical / 1048576.0:N1} MiB\nOn disk   {size.Physical / 1048576.0:N1} MiB\n\nShared SDK image excluded.");
-                }), Btn("Clone", () => Run(() => Import(device), true), false, off),
+                }), Work("Clear save", async () =>
+                {
+                    if (!Confirm($"Clear the fast start save of {device.Name}?\n\nYour apps, files and named snapshots stay. The next start takes longer and creates a new save.")) return;
+                    var freed = await Task.Run(() => store.ClearSave(device));
+                    Say(freed == 0 ? "There is no fast start save to clear." : $"Freed {freed / 1048576.0:N0} MiB. Apps and files were kept.");
+                }, false, off), Btn("Clone", () => Run(() => Import(device), true), false, off),
                 Btn("Export", () => Run(async () =>
                 {
                     using var file = new SaveFileDialog { Filter = "ANDREMU backup|*.andremu", FileName = device.Id + ".andremu" };

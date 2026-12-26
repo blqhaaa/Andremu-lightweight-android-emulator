@@ -7,7 +7,7 @@
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <ApplicationIcon Condition="Exists('../Native/mark.ico')">../Native/mark.ico</ApplicationIcon>
     <ApplicationManifest>setup.manifest</ApplicationManifest>
-    <Version>0.5.1</Version>
+    <Version>0.6.0</Version>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>

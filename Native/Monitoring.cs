@@ -84,10 +84,15 @@ internal sealed partial class Shell
         var eco = Check("Eco scheduling", prefs.Eco);
         var battery = Check("Enable on battery", prefs.BatterySaver);
         Row(eco, battery);
+        string[] rests = ["Never", "When minimized", "Also after 10 minutes in the background"];
+        var rest = Choose(rests, rests[prefs.ScreenRest], U(300));
+        rest.AccessibleName = "Turn off unused Android screens";
+        Row(Txt("Turn off unused Android screens"), rest);
+        Hint("Starts one minute after you minimize the emulator and ends when you open it again. Games and apps that need the screen pause meanwhile. Choose Never to keep them running.");
         Hint("Eco lowers emulator process priority. Low available RAM also triggers this policy. No device is closed automatically.");
         Row(Btn("Save preferences", () =>
         {
-            prefs = prefs with { InstantResume = resume.Checked, Theme = theme.Text, Scale = int.Parse(scale.Text), Compact = compact.Checked, Eco = eco.Checked, BatterySaver = battery.Checked };
+            prefs = prefs with { InstantResume = resume.Checked, Theme = theme.Text, Scale = int.Parse(scale.Text), Compact = compact.Checked, Eco = eco.Checked, BatterySaver = battery.Checked, ScreenRest = rest.SelectedIndex };
             store.Save(prefs);
 
 
@@ -98,7 +103,7 @@ internal sealed partial class Shell
         Hint("Change display, graphics, CPUs, memory, audio and DNS on a stopped device. Configure input from Player or Apps.");
         Row(Btn("Instances", () => Navigate("Instances")), Btn("SDK setup", () => Navigate("Setup")), Btn("Open data folder", () => OpenFolder(store.Root)));
         Section("Privacy and updates");
-        Hint("ANDREMU 0.5.1   /   MIT   ·   No accounts, analytics or background updates. Update manually after verifying the release checksum. Android and SDK tools have their own network behavior. Review clipboard sharing in Extended controls before copying sensitive text.");
+        Hint("ANDREMU 0.6.0   /   MIT   ·   No accounts, analytics or background updates. Update manually after verifying the release checksum. Android and SDK tools have their own network behavior. Review clipboard sharing in Extended controls before copying sensitive text.");
     }
     string Report()
     {

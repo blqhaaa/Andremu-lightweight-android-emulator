@@ -41,7 +41,10 @@ public sealed partial class Session
                 throw new InvalidOperationException("Start or resume Android first.");
             using var operation = CancellationTokenSource.CreateLinkedTokenSource(token);
             activeOp = operation;
-            return await command(operation.Token).ConfigureAwait(false);
+            if (asleep && Ready) await TryWakeAsync(operation.Token).ConfigureAwait(false);
+            var result = await command(operation.Token).ConfigureAwait(false);
+            Touch();
+            return result;
         }
         finally { activeOp = null; gate.Release(); }
     }
@@ -156,6 +159,9 @@ public sealed partial class Session
                         await CallAsync(10, default, "emu", "avd", "start").ConfigureAwait(false);
                         state = "Running";
                     }
+                    // Otherwise the next fast start would open on a black screen.
+                    if (asleep && Ready) await TryWakeAsync(default).ConfigureAwait(false);
+                    if (Ready) await FlushAsync().ConfigureAwait(false);
                     // Normal close lets the emulator flush storage and save Quick Boot.
                     if (!running.RequestClose() && !running.Exit.IsCompleted)
                     {

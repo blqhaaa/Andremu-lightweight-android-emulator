@@ -61,7 +61,7 @@ internal sealed partial class Shell
         governors[device.Id] = new();
         try
         {
-            tick.Start();
+            tick.Start(); screens.Start();
             Say("Waiting for Android to report boot completion…");
             if (mode == "quick" && await session.TryReconnectAsync(Token))
             {
@@ -150,7 +150,7 @@ internal sealed partial class Shell
             return;
         }
         Section(current.Name);
-        Strip(("Android", $"API {current.Api}"), ("Profile", current.Profile), ("Guest request", $"{current.Ram} MiB"), ("Display", $"{current.Width} × {current.Height}"));
+        Strip(("Android", $"API {current.Api}"), ("Profile", current.Profile), ("Memory", $"About {current.ExpectedRam:N0} MiB"), ("Display", $"{current.Width} × {current.Height}"));
         if (!Active)
         {
             bool saved = File.Exists(Path.Combine(store.Home, current.Id+".running")) ||

@@ -115,6 +115,8 @@ public sealed partial class Session
                 bool paused = status.Contains("stopped", StringComparison.OrdinalIgnoreCase);
                 if (!paused && await CallAsync(5, token, "shell", "getprop", "sys.boot_completed").ConfigureAwait(false) != "1")
                     throw new IOException("The previous Android instance is still starting. Retry in a moment.");
+                if (!paused) await TryWakeAsync(token).ConfigureAwait(false);
+                else asleep = true; // Unknown until it resumes. The wake script changes nothing when the screen is on.
                 state = paused ? "Paused" : "Running";
                 Graphics = record.Gpu;
                 BootTime = null;

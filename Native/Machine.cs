@@ -22,11 +22,20 @@ public sealed record Machine
     public bool Audio { get; init; } = true;
     public bool SoftwareCpu { get; init; }
     public string Dns { get; init; } = "";
+    // Older devices have no such setting and keep their sensors.
+    public bool Sensors { get; init; } = true;
+    public bool FastStart { get; init; } = true;
     [System.Text.Json.Serialization.JsonIgnore]
     public string Api => Image.Split(';')[1][8..];
     // Smallest guests the SDK emulator started in local tests. It raises lower requests by itself.
     [System.Text.Json.Serialization.JsonIgnore]
     public int ExpectedRam => Math.Max(Ram, int.Parse(Api.Split('.')[0]) switch { >= 37 => 4096, >= 35 => 2560, _ => 2048 });
+    // Android 17 takes about 4 GB. Android 13 needs far less and suits smaller PCs.
+    public static string SuggestImage(long mb) => mb < 12000 ? "system-images;android-33;default;x86_64" : DefaultImage;
+    // The accelerometer stays on because rotation needs it.
+    internal static readonly string[] SensorKeys = ["hw.gps", "hw.gyroscope", "hw.sensors.gyroscope_uncalibrated", "hw.sensors.humidity",
+        "hw.sensors.light", "hw.sensors.magnetic_field", "hw.sensors.magnetic_field_uncalibrated", "hw.sensors.orientation",
+        "hw.sensors.pressure", "hw.sensors.proximity", "hw.sensors.temperature"];
     public static string NewId() => "am_" + Guid.NewGuid().ToString("N");
     public static string Recommend(long mb) => mb switch { < 3200 => "Nano", < 6500 => "Lite", _ => "Balanced" };
     public Machine Tune(string profile)
@@ -34,7 +43,7 @@ public sealed record Machine
         if (profile == "Custom") return this with { Profile = profile };
         var (ram, cpu, w, h, dpi) = profile switch
         {
-            "Nano" => (768, 1, 540, 960, 240),
+            "Nano" => (768, 2, 540, 960, 240),
             "Lite" => (1536, 2, 720, 1280, 320),
             "Balanced" => (2048, 2, 900, 1600, 360),
             "Turbo" => (4096, 4, 1080, 1920, 420),
@@ -57,7 +66,13 @@ public sealed record Machine
         if (Dns != "" && (!IPAddress.TryParse(Dns, out var address) || address.AddressFamily != System.Net.Sockets.AddressFamily.InterNetwork || address.ToString() != Dns))
             throw new InvalidDataException("Use one IPv4 DNS server or leave it blank for automatic DNS.");
     }
-    internal Dictionary<string, string> Hardware() => new()
+    internal Dictionary<string, string> Hardware()
+    {
+        var hardware = BaseHardware();
+        if (!Sensors) foreach (var key in SensorKeys) hardware[key] = "no";
+        return hardware;
+    }
+    Dictionary<string, string> BaseHardware() => new()
     {
         ["hw.cpu.ncore"] = Cores.ToString(),
         ["hw.ramSize"] = Ram.ToString(),
@@ -88,6 +103,8 @@ internal sealed record Preferences
     public bool Eco { get; init; }
     public bool BatterySaver { get; init; } = true;
     public bool InstantResume { get; init; }
+    // 0 never, 1 while minimized, 2 also after ten minutes in the background.
+    public int ScreenRest { get; init; } = 1;
     public Dictionary<string, string[]> Pins { get; init; } = [];
     public bool Compact { get; init; }
     public int Scale { get; init; } = 100;

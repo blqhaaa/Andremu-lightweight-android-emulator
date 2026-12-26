@@ -95,6 +95,7 @@ public sealed partial class Session : IDisposable
                     {
                         await WaitUntilReadyAsync(operation.Token).ConfigureAwait(false);
                         BootTime = clock.Elapsed;
+                        await TryWakeAsync(operation.Token).ConfigureAwait(false);
                         Remember();
                         state = "Running";
                         Write($"Android reported sys.boot_completed=1 in {clock.Elapsed.TotalSeconds:F2} s.");
@@ -181,7 +182,7 @@ public sealed partial class Session : IDisposable
     private void Release(string finalState, bool forget = true)
     {
         state = finalState;
-        identityVerified = false;
+        identityVerified = asleep = false;
         runtime?.Dispose();
         runtime = null;
         if (forget && lease != null)

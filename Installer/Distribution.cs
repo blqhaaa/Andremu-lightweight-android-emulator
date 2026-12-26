@@ -57,7 +57,7 @@ internal sealed class Distribution(string directory)
             }
             if (Hash(path) != files[name]) throw new IOException("File verification failed for " + name);
         }
-        foreach (var required in new[] { App, "Andremu.dll", "Andremu.deps.json", "Andremu.runtimeconfig.json" })
+        foreach (var required in new[] { App, "Andremu.dll", "Andremu.deps.json", "Andremu.runtimeconfig.json", "andremu_core.dll" })
             if (!files.ContainsKey(required)) throw new InvalidDataException($"Missing installer resource {required}.");
         string self = Environment.ProcessPath!;
         File.Copy(self, Path.Combine(stage, Removal));
