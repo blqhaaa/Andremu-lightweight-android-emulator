@@ -27,6 +27,13 @@ internal static class DeviceTests
                 "echo abi.type=x86_64>\"%~8\\config.ini\"\r\nexit /b 0\r\n");
             var store = new Store(Path.Combine(temp.FullName, "data root"));
             store.Load();
+            using (var gone = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "cmd.exe"), "/d /c exit 7")
+                { UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true })!)
+            {
+                gone.WaitForExit();
+                Store.Answer(gone, "no").GetAwaiter().GetResult();
+                if (gone.ExitCode != 7) throw new Exception("Early tool exit was not preserved.");
+            }
             using var deadline = new CancellationTokenSource(20000);
             store.CreateAsync(sdk, m, deadline.Token).GetAwaiter().GetResult();
             if (store.Machines().Single() != m) throw new Exception("Created device differs from specification.");

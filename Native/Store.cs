@@ -97,6 +97,15 @@ internal sealed partial class Store(string root)
         if (File.ReadAllText(Config(m)).Replace("\r\n", "\n") != content) Write(Config(m), content);
     }
 
+    // A tool may exit without reading its prompt. Its exit code and output are the real result, not the closed pipe.
+    public static async Task Answer(Process process, string text)
+    {
+        try { await process.StandardInput.WriteLineAsync(text); }
+        catch (IOException) { }
+        try { process.StandardInput.Close(); }
+        catch (IOException) { }
+    }
+
     public async Task CreateAsync(string sdk, Machine m, CancellationToken token, Func<string, Task>? restore = null)
     {
         m.Validate();
@@ -127,8 +136,7 @@ internal sealed partial class Store(string root)
         deadline.CancelAfter(TimeSpan.FromMinutes(3));
         try
         {
-            await process.StandardInput.WriteLineAsync("no");
-            process.StandardInput.Close();
+            await Answer(process, "no");
             await process.WaitForExitAsync(deadline.Token);
         }
         catch
